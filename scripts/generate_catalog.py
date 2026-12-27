@@ -6,6 +6,7 @@ from pathlib import Path
 from catalog_behaviors import explain_en as explain_detail_en_from_lib
 from catalog_behaviors import explain_ru as explain_detail_from_lib
 from catalog_manual_ru import MANUAL
+from catalog_zh import body_zh, title_zh
 
 ROOT = Path(__file__).resolve().parent.parent
 CSV = ROOT / "settings_export.csv"
@@ -212,13 +213,16 @@ def main():
         "    pub guid: &'static str,",
         "    pub title_ru: &'static str,",
         "    pub title_en: &'static str,",
+        "    pub title_zh: &'static str,",
         "    pub body_ru: &'static str,",
         "    pub body_en: &'static str,",
+        "    pub body_zh: &'static str,",
         "}",
         "",
         "impl CatalogEntry {",
         "    pub fn title(&self, lang: Lang) -> &'static str {",
         "        match lang {",
+        "            Lang::Zh => self.title_zh,",
         "            Lang::Ru => self.title_ru,",
         "            Lang::En => self.title_en,",
         "        }",
@@ -226,6 +230,7 @@ def main():
         "",
         "    pub fn body(&self, lang: Lang) -> &'static str {",
         "        match lang {",
+        "            Lang::Zh => self.body_zh,",
         "            Lang::Ru => self.body_ru,",
         "            Lang::En => self.body_en,",
         "        }",
@@ -240,16 +245,20 @@ def main():
         en_name = row["EN"]
         tr = esc(title_ru(en_name, g))
         te = esc(title_en(en_name, g))
+        tz = esc(title_zh(en_name, g, sg.lower() == "54533251-82be-4824-96c1-47b60b740d00"))
         br = esc(body_ru(en_name, g, sg))
         be = esc(body_en(en_name, g, sg))
+        bz = esc(body_zh(en_name, g, sg, title_zh(en_name, g, sg.lower() == "54533251-82be-4824-96c1-47b60b740d00")))
         lines.extend(
             [
                 "    CatalogEntry {",
                 f'        guid: "{g}",',
                 f'        title_ru: "{tr}",',
                 f'        title_en: "{te}",',
+                f'        title_zh: "{tz}",',
                 f'        body_ru: "{br}",',
                 f'        body_en: "{be}",',
+                f'        body_zh: "{bz}",',
                 "    },",
             ]
         )
@@ -265,7 +274,7 @@ def main():
         ]
     )
     OUT.write_text("\n".join(lines), encoding="utf-8")
-    print(f"Wrote {len(rows)} bilingual entries to {OUT}")
+    print(f"Wrote {len(rows)} trilingual entries to {OUT}")
 
 
 if __name__ == "__main__":

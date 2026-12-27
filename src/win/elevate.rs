@@ -29,6 +29,11 @@ const MB_ICONWARNING: u32 = 0x30;
 
 /// `true` — текущий процесс может показывать UI; `false` — выйти (запущена копия с UAC или отказ).
 pub fn ensure_elevated_or_exit() -> bool {
+    // 调试构建仅用于界面预览：跳过 UAC 以普通权限查看界面（写注册表时仍会提示权限不足）。
+    // Release 构建仍强制要求管理员权限。
+    if cfg!(debug_assertions) {
+        return true;
+    }
     unsafe {
         if IsUserAnAdmin() != 0 {
             return true;

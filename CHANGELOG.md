@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- 简体中文界面（`zh-CN`）：自动检测中文 Windows，支持 `简体中文 / English / Русский` 三语切换。
+- 简体中文目录：154 条设置项全部补齐中文标题、分组说明与“用途 / 行为 / 实用建议”分段说明。
+- 中文 Windows 下的分组名、预设施加确认、文件选择器、错误提示与崩溃日志中文化。
+- 新增 GNU 工具链构建脚本 `scripts/build-gnu.ps1`（无需 Visual Studio）。
+
+### Fixed
+
+- 调试构建跳过 UAC，便于普通权限下预览界面；Release 构建仍强制请求管理员权限。
+- 原先未使用的预设文件过滤器现在会跟随当前界面语言显示。
+
 ## [0.3.0] — 2026-12-21
 
 ### Added

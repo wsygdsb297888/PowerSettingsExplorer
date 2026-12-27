@@ -1,46 +1,57 @@
-# Contributing
+# 贡献指南
 
-Thanks for helping improve **Power Settings Explorer**.
+欢迎改进 **Power Settings Explorer**，本分支重点维护简体中文本地化。
 
-## Development
+## 开发环境
 
-Requirements:
+要求：
 
 - Windows 10/11 x64
-- [Rust stable (MSVC)](https://www.rust-lang.org/tools/install)
-- Python 3 (only if regenerating the catalog)
+- [Rust stable](https://www.rust-lang.org/tools/install)
+  - 推荐 MSVC 工具链；没有 Visual Studio 时可使用 `stable-x86_64-pc-windows-gnu`
+- Python 3（仅在重新生成目录时需要）
 
 ```powershell
 cargo build --release
 .\target\release\power-settings-explorer.exe
 ```
 
-Or:
+MSVC 工具链也可以直接运行：
 
 ```powershell
 .\build.ps1
 ```
 
-## Catalog (Russian descriptions)
+GNU 工具链（无需 Visual Studio）：
 
-1. Update `settings_export.csv` if GUID list changed.
-2. Optionally edit `scripts/catalog_manual_ru.py` for hand-written entries.
-3. Regenerate:
+```powershell
+.\scripts\build-gnu.ps1
+```
+
+## 翻译与目录
+
+1. 如果 GUID 列表有变化，更新 `settings_export.csv`。
+2. 中文标题与说明修改 `scripts/catalog_zh.py`。
+3. 俄文/英文说明修改 `scripts/catalog_manual_ru.py`、`scripts/catalog_behaviors.py`。
+4. 重新生成并提交：
 
 ```powershell
 python scripts\generate_catalog.py
 ```
 
-4. Commit both the script changes and `src/power/catalog.rs`.
+5. 同时提交脚本改动和 `src/power/catalog.rs`。
 
-## Pull requests
+界面字符串位于 `src/i18n.rs`；新增或修改界面文本时请同步更新 `UI_ZH`、`UI_EN`、`UI_RU`，并保持 `Lang` 的所有 `match` 分支完整。
 
-- Keep the dependency policy: **no crates.io crates** — only `std` + Win32 FFI.
-- Prefer small, focused PRs (UI, visibility logic, catalog, docs).
-- Describe what you tested on (Windows build, admin/non-admin).
-- Do **not** add Cursor / AI co-author trailers (`Co-authored-by: Cursor`, `Made-with: Cursor`, etc.). CI rejects them.
+## 合并请求
 
-## Code style
+- 保持**零 crates.io 依赖**策略：只使用 `std` + Win32 FFI。
+- 尽量保持改动小而聚焦（界面、可见性逻辑、目录、文档）。
+- 说明测试环境（Windows 版本、是否管理员运行）。
+- 不要添加 Cursor / AI 共同作者尾注（CI 会拒绝）。
 
-- Match existing module layout (`src/win`, `src/power`).
-- Avoid drive-by refactors unrelated to the change.
+## 代码风格
+
+- 保持现有模块布局（`src/win`、`src/power`）。
+- 避免与本次改动无关的大规模重构。
+- 修改中文文案后运行 `cargo test`，确认 `chinese_catalog_is_complete` 等测试通过。

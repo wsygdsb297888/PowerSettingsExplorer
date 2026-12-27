@@ -1,5 +1,6 @@
 # Build
 /target/
+/dist/
 **/*.rs.bk
 
 # Python catalog tooling

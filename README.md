@@ -1,116 +1,134 @@
-# Power Settings Explorer
+# Power Settings Explorer（简体中文版）
 
-[![CI](https://github.com/WtekSupport/PowerSettingsExplorer/actions/workflows/ci.yml/badge.svg)](https://github.com/WtekSupport/PowerSettingsExplorer/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/WtekSupport/PowerSettingsExplorer?include_prereleases)](https://github.com/WtekSupport/PowerSettingsExplorer/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+Windows 10 / 11 电源设置可见性管理工具：显示或隐藏  
+**控制面板 → 电源选项 → 更改计划设置 → 更改高级电源设置** 中的条目。
 
-**Windows 10 / 11** utility to show or hide entries in  
-**Power Options → Change plan settings → Change advanced power settings**.
+使用 Rust 编写，**不依赖任何 crates.io 第三方库**（仅 `std` 与 Win32 FFI）。  
+只修改设置项的**可见性**，不会修改交流/直流超时或其他数值。
 
-Built in **Rust** with **zero crates.io dependencies** (`std` + Win32 FFI only).  
-Changes **visibility only** — never AC/DC timeout or policy values.
+> 本仓库为二次开发的中文化分支（`feat/zh-cn`），在上游基础上补齐简体中文界面、中文目录说明，并修复中文 Windows 下的界面与输入问题。
 
 ---
 
-## Features
+## 功能
 
-- Live tree of subgroups and settings from the Windows registry
-- **English / Russian** UI — switch anytime; selection and expand state are kept
-- Sectioned descriptions (Purpose / Behavior / In practice / …)
-- Visibility: **On** · **Off** · **Auto**
-  - **On** — show in Advanced power settings
-  - **Off** — hide (`POWER_ATTRIBUTE_HIDE`)
-  - **Auto** — remove `Attributes` (Windows default)
-- **Visibility presets** — apply a profile to the whole tree at once (built-in + save/load `.preset` files)
-- Requests administrator rights on launch (UAC)
+- 从 Windows 注册表实时读取电源子组和设置项的树形列表
+- **简体中文 / English / Русский** 三语界面，可随时切换并保留选中、展开状态
+- 分段说明（用途 / 行为 / 实用建议 / 分组信息等），154 条内置目录条目均已提供中文说明
+- 可见性三态：**显示 · 隐藏 · 自动**
+  - **显示** — 在高级电源设置中显示
+  - **隐藏** — 隐藏（`POWER_ATTRIBUTE_HIDE`）
+  - **自动** — 删除 `Attributes`（Windows 默认行为）
+- **可见性预设** — 一键对整棵树应用方案（内置预设 + 保存/加载 `.preset` 文件）
+- 启动时申请管理员权限（UAC）
 
-## Download
+## 直接运行
 
-1. Open [Releases](https://github.com/WtekSupport/PowerSettingsExplorer/releases/latest).
-2. Download `power-settings-explorer.exe`.
-3. Run it and accept the UAC prompt.
+已编译的简体中文版位于：
 
-## Requirements
+```text
+dist\power-settings-explorer-zh-CN.exe
+```
+
+首次启动会弹出 UAC 提示，确认后即可使用。应用只在切换“显示 / 隐藏 / 自动”或应用预设时写入注册表。
+
+## 使用说明
+
+1. 启动 `.exe` 并同意 UAC 提示。
+2. 在左侧树中选择分组或具体设置项。
+3. 右侧查看中文说明。
+4. 对具体设置项点击 **显示 / 隐藏 / 自动**，立即写入注册表。
+5. 或选择顶部 **预设** 后点击 **应用**，确认后会批量更新整棵树的可见性；批量应用前会自动在 `%LOCALAPPDATA%\PowerSettingsExplorer\backups\` 生成备份快照。
+6. **另存为…** 将当前可见性保存为 `.preset` 文件；**加载…** 可从磁盘载入预设。
+7. 关闭并重新打开 Windows 的 **高级电源设置** 窗口查看结果。
+
+### 内置预设
+
+| 预设 | 效果（整棵树） |
+|------|----------------|
+| Windows 默认（全部自动） | 所有设置项设为 **自动** |
+| 已收录项目（显示） | 目录中收录的条目设为 **显示**，其余设为 **隐藏** |
+| 基础项目 | 睡眠、显示、电池、电源按钮分组设为 **显示**；未命名 OEM 条目设为 **隐藏**；其余 **隐藏** |
+| 进阶调优 | 处理器、硬盘、PCIe、USB、睡眠、显卡等分组设为 **显示**；未命名 OEM 条目设为 **隐藏**；其余 **隐藏** |
+
+## 系统要求
 
 | | |
 |---|---|
-| OS | Windows 10 / 11 x64 |
-| Privileges | Administrator (prompted automatically) |
-| Build | [Rust stable, MSVC toolchain](https://www.rust-lang.org/tools/install) |
+| 系统 | Windows 10 / 11 x64 |
+| 权限 | 管理员（启动时自动请求 UAC） |
+| 构建（推荐） | Rust stable，MSVC 工具链 |
+| 无 Visual Studio 时 | Rust stable GNU 工具链（见下方脚本） |
 
-## Build from source
+## 从源码构建
+
+### 方式一：MSVC 工具链（上游默认）
 
 ```powershell
-git clone https://github.com/WtekSupport/PowerSettingsExplorer.git
-cd PowerSettingsExplorer
 cargo build --release
 ```
 
-Binary: `target\release\power-settings-explorer.exe`
+输出：`target\release\power-settings-explorer.exe`。
 
-Or: `.\build.ps1`
+或运行 `.\build.ps1`。
 
-UAC elevation is configured via [`.cargo/config.toml`](.cargo/config.toml)  
-(`/MANIFESTUAC:level='requireAdministrator'`). [`app.manifest`](app.manifest) is a reference copy.
+UAC 清单通过 `.cargo/config.toml` 中的 `/MANIFESTUAC:level='requireAdministrator'` 嵌入。
 
-## Usage
+### 方式二：GNU 工具链（无需安装 Visual Studio）
 
-1. Launch the `.exe` and approve UAC.
-2. Select a section or setting in the left tree.
-3. Read the description on the right.
-4. For a setting, choose **On / Off / Auto** — written to the registry immediately.
-5. Or pick a **preset**, click **Apply** — visibility is updated for every setting in the tree (confirmation required). A backup snapshot is written under `%LOCALAPPDATA%\PowerSettingsExplorer\backups\` before bulk apply.
-6. **Save as…** stores the current visibility of all settings to `%LOCALAPPDATA%\PowerSettingsExplorer\presets\`. **Load…** applies a `.preset` file from disk.
-7. Close and reopen the Windows **Advanced power settings** dialog to see the result.
+```powershell
+rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+.\scripts\build-gnu.ps1
+```
 
-### Built-in presets
+脚本会：
 
-| Preset | Effect (full tree) |
-|--------|---------------------|
-| Windows default | **Auto** for every setting |
-| Documented | **On** for catalog entries, **Off** for the rest |
-| Essentials | **On** for sleep, display, battery, power buttons; unnamed OEM entries **Off**; others **Off** |
-| Enthusiast | **On** for processor, disk, PCI, USB, sleep, graphics; unnamed **Off**; others **Off** |
+- 自动生成 GNU 工具链缺少的 `powrprof`、`shlwapi`、`uxtheme` 导入库；
+- 使用英文临时目录作为 `CARGO_TARGET_DIR`（MinGW `ld` 不支持中文输出路径）；
+- 编译 Release 并复制到 `dist\power-settings-explorer-zh-CN.exe`。
 
-## Safety
+> 说明：GNU 构建不嵌入 MSVC 的 UAC/Common Controls 清单，程序仍会在启动时通过 `ShellExecuteW("runas")` 自动请求管理员权限；如需完整清单与最佳视觉样式，优先使用 MSVC 工具链。
 
-- Prefer a system restore point or registry export before bulk edits.
-- The app mainly sets or deletes the `Attributes` DWORD under existing PowerSettings keys.
-- AC/DC values are left untouched.
+## 修改目录说明
 
-See [SECURITY.md](SECURITY.md).
+目录由脚本生成，源数据在 `settings_export.csv`：
 
-## Project layout
+- `scripts/catalog_zh.py`：简体中文标题、分组名与分段说明。
+- `scripts/catalog_manual_ru.py` / `scripts/catalog_behaviors.py`：俄文/英文说明来源。
+- 修改后重新生成：
+
+```powershell
+python scripts\generate_catalog.py
+```
+
+生成结果：`src/power/catalog.rs`（三语条目）。
+
+## 安全提示
+
+- 批量修改前建议创建系统还原点或导出注册表。
+- 程序主要设置或删除现有 `PowerSettings` 键下的 `Attributes` DWORD。
+- 不会改动交流/直流数值。
+- 详见 [SECURITY.md](SECURITY.md)。
+
+## 项目结构
 
 ```text
 src/
-  main.rs              Entry + elevation
-  i18n.rs              EN / RU UI strings
-  power/               Scan, visibility, bilingual catalog
-  win/                 Win32 FFI, UI, registry, powrprof
-scripts/               Catalog generator, git hooks
-.github/workflows/     CI and release
+  main.rs                入口与崩溃日志
+  i18n.rs                zh-CN / EN / RU 三语界面字符串
+  power/                 扫描、可见性、预设、三语目录
+  win/                   Win32 FFI、UI、注册表、powrprof
+scripts/
+  generate_catalog.py    目录生成器
+  catalog_zh.py          中文目录数据
+  build-gnu.ps1          GNU 工具链构建脚本
+.github/workflows/       CI 与发布
 ```
 
-## Contributing
+## 贡献
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). PRs welcome — please keep the **no external crates** policy.
+请保持 **不引入 crates.io 依赖** 的策略。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## License
+## 许可证
 
 [MIT](LICENSE)
-
----
-
-## По-русски
-
-**Power Settings Explorer** — утилита для **Windows 10/11**: показывает или скрывает пункты в  
-**Параметры электропитания → Настройка схемы → Изменить дополнительные параметры**.
-
-- Селектор **Вкл / Выкл / Авто** — только видимость, не значения «От сети» / «От батареи»
-- Интерфейс **русский / English**, описания по блокам
-- Запуск от администратора (UAC)
-- Без зависимостей с crates.io
-
-Скачать: [Releases](https://github.com/WtekSupport/PowerSettingsExplorer/releases/latest) → `power-settings-explorer.exe`  
-Сборка: `cargo build --release` → `target\release\power-settings-explorer.exe`

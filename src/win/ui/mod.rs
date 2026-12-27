@@ -515,8 +515,9 @@ fn combo_add_item(combo: HWND, text: &str) {
 fn refill_lang_combo(state: &mut AppState) {
     state.suppress_lang_apply = true;
     unsafe { SendMessageW(state.lang_combo, CB_RESETCONTENT, 0, 0) };
-    combo_add_item(state.lang_combo, "Русский");
+    combo_add_item(state.lang_combo, "简体中文");
     combo_add_item(state.lang_combo, "English");
+    combo_add_item(state.lang_combo, "Русский");
     unsafe { SendMessageW(state.lang_combo, CB_SETCURSEL, state.lang.combo_index(), 0) };
     state.suppress_lang_apply = false;
 }
@@ -1229,14 +1230,14 @@ fn selected_preset_definition(state: &AppState) -> Option<PresetDefinition> {
     preset_definition_for_entry(entry)
 }
 
-fn preset_file_filter() -> Vec<u16> {
-    "Preset (*.preset)\0*.preset\0"
+fn preset_file_filter(label: &str) -> Vec<u16> {
+    format!("{label}\0*.preset\0")
         .encode_utf16()
         .chain(std::iter::once(0))
         .collect()
 }
 
-fn pick_save_preset_path(hwnd: HWND, title: &str, default_name: &str) -> Option<PathBuf> {
+fn pick_save_preset_path(hwnd: HWND, title: &str, filter_label: &str, default_name: &str) -> Option<PathBuf> {
     let mut file_buf = vec![0u16; 512];
     for (i, c) in default_name.encode_utf16().enumerate() {
         if i + 1 >= file_buf.len() {
@@ -1244,7 +1245,7 @@ fn pick_save_preset_path(hwnd: HWND, title: &str, default_name: &str) -> Option<
         }
         file_buf[i] = c;
     }
-    let filter = preset_file_filter();
+    let filter = preset_file_filter(filter_label);
     let title_w = to_wide(title);
     let def_ext = to_wide("preset");
     let mut ofn: OPENFILENAMEW = unsafe { std::mem::zeroed() };
@@ -1263,9 +1264,9 @@ fn pick_save_preset_path(hwnd: HWND, title: &str, default_name: &str) -> Option<
     Some(PathBuf::from(String::from_utf16_lossy(&file_buf[..len])))
 }
 
-fn pick_open_preset_path(hwnd: HWND, title: &str) -> Option<PathBuf> {
+fn pick_open_preset_path(hwnd: HWND, title: &str, filter_label: &str) -> Option<PathBuf> {
     let mut file_buf = vec![0u16; 512];
-    let filter = preset_file_filter();
+    let filter = preset_file_filter(filter_label);
     let title_w = to_wide(title);
     let mut ofn: OPENFILENAMEW = unsafe { std::mem::zeroed() };
     ofn.lStructSize = std::mem::size_of::<OPENFILENAMEW>() as u32;
@@ -1337,7 +1338,7 @@ fn apply_selected_preset(state: &mut AppState) {
 fn save_current_as_preset(state: &mut AppState) {
     let t = i18n::ui(state.lang);
     let Some(mut path) =
-        pick_save_preset_path(state.hwnd, t.preset_save_title, "my-preset.preset")
+        pick_save_preset_path(state.hwnd, t.preset_save_title, t.preset_filter, "my-preset.preset")
     else {
         return;
     };
@@ -1350,6 +1351,7 @@ fn save_current_as_preset(state: &mut AppState) {
         .unwrap_or("custom");
     if let Err(err) = presets::save_preset_file(&path, name, &state.nodes) {
         let msg = match state.lang {
+            Lang::Zh => format!("无法保存预设：\n{err}"),
             Lang::Ru => format!("Не удалось сохранить пресет:\n{err}"),
             Lang::En => format!("Failed to save preset:\n{err}"),
         };
@@ -1376,13 +1378,14 @@ fn save_current_as_preset(state: &mut AppState) {
 
 fn load_preset_from_file(state: &mut AppState) {
     let t = i18n::ui(state.lang);
-    let Some(path) = pick_open_preset_path(state.hwnd, t.preset_load_title) else {
+    let Some(path) = pick_open_preset_path(state.hwnd, t.preset_load_title, t.preset_filter) else {
         return;
     };
     let preset = match presets::load_preset_file(&path) {
         Ok(p) => p,
         Err(err) => {
             let msg = match state.lang {
+                Lang::Zh => format!("无法加载预设：\n{err}"),
                 Lang::Ru => format!("Не удалось загрузить пресет:\n{err}"),
                 Lang::En => format!("Failed to load preset:\n{err}"),
             };
@@ -1414,6 +1417,7 @@ fn copy_selected_guid(state: &mut AppState) {
         set_status(state, msg);
     } else {
         let msg = match state.lang {
+            Lang::Zh => "无法将 GUID 复制到剪贴板。".to_string(),
             Lang::Ru => "Не удалось скопировать GUID в буфер обмена.".to_string(),
             Lang::En => "Failed to copy GUID to clipboard.".to_string(),
         };
@@ -1924,8 +1928,8 @@ fn layout(state: &mut AppState) {
     let save_w = scale(94, d);
     let load_w = scale(94, d);
 
-    let lang_combo_w = scale(92, d);
-    let lang_label_w = scale(46, d);
+    let lang_combo_w = scale(104, d);
+    let lang_label_w = scale(44, d);
     let power_w = scale(118, d);
     let refresh_w = scale(84, d);
 
@@ -2865,7 +2869,11 @@ pub fn run() -> i32 {
     if unsafe { RegisterClassExW(&wc) } == 0 {
         let err = unsafe { GetLastError() };
         let t = i18n::ui(i18n::initial_lang());
-        let msg = format!("RegisterClassExW failed (error code {err}).");
+        let msg = match i18n::initial_lang() {
+            Lang::Zh => format!("RegisterClassExW 调用失败（错误码 {err}）。"),
+            Lang::Ru => format!("RegisterClassExW failed (error code {err})."),
+            Lang::En => format!("RegisterClassExW failed (error code {err})."),
+        };
         msg_box(0, &msg, t.error_title, MB_OK | MB_ICONERROR);
         return 1;
     }
@@ -2897,7 +2905,11 @@ pub fn run() -> i32 {
     if hwnd == 0 {
         let err = unsafe { GetLastError() };
         let t = i18n::ui(i18n::initial_lang());
-        let msg = format!("CreateWindowExW failed (error code {err}).");
+        let msg = match i18n::initial_lang() {
+            Lang::Zh => format!("CreateWindowExW 调用失败（错误码 {err}）。"),
+            Lang::Ru => format!("CreateWindowExW failed (error code {err})."),
+            Lang::En => format!("CreateWindowExW failed (error code {err})."),
+        };
         msg_box(0, &msg, t.error_title, MB_OK | MB_ICONERROR);
         return 1;
     }

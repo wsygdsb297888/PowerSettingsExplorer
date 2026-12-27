@@ -1,10 +1,11 @@
-//! UI language: English or Russian (strict — no mixing).
+//! UI language: Simplified Chinese, English, or Russian (strict — no mixing).
 
 use std::fs;
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Lang {
+    Zh,
     En,
     Ru,
 }
@@ -12,6 +13,7 @@ pub enum Lang {
 impl Lang {
     pub fn as_code(self) -> &'static str {
         match self {
+            Lang::Zh => "zh-cn",
             Lang::En => "en",
             Lang::Ru => "ru",
         }
@@ -19,6 +21,7 @@ impl Lang {
 
     pub fn from_code(s: &str) -> Option<Self> {
         match s.trim().to_ascii_lowercase().as_str() {
+            "zh" | "zh-cn" | "zh-hans" | "zh_cn" | "chinese" | "中文" | "简体中文" => Some(Lang::Zh),
             "en" | "eng" | "english" => Some(Lang::En),
             "ru" | "rus" | "russian" | "рус" => Some(Lang::Ru),
             _ => None,
@@ -27,15 +30,17 @@ impl Lang {
 
     pub fn combo_index(self) -> usize {
         match self {
-            Lang::Ru => 0,
+            Lang::Zh => 0,
             Lang::En => 1,
+            Lang::Ru => 2,
         }
     }
 
     pub fn from_combo_index(i: isize) -> Option<Self> {
         match i {
-            0 => Some(Lang::Ru),
+            0 => Some(Lang::Zh),
             1 => Some(Lang::En),
+            2 => Some(Lang::Ru),
             _ => None,
         }
     }
@@ -49,8 +54,10 @@ extern "system" {
 pub fn detect_system_lang() -> Lang {
     let langid = unsafe { GetUserDefaultUILanguage() };
     let primary = langid & 0x3FF;
-    // LANG_RUSSIAN = 0x19
-    if primary == 0x19 {
+    // LANG_CHINESE = 0x04, LANG_RUSSIAN = 0x19
+    if primary == 0x04 {
+        Lang::Zh
+    } else if primary == 0x19 {
         Lang::Ru
     } else {
         Lang::En
@@ -163,10 +170,104 @@ pub struct UiText {
 
 pub fn ui(lang: Lang) -> &'static UiText {
     match lang {
+        Lang::Zh => &UI_ZH,
         Lang::Ru => &UI_RU,
         Lang::En => &UI_EN,
     }
 }
+
+static UI_ZH: UiText = UiText {
+    window_title: "电源设置资源管理器",
+    root_label: "电源设置",
+    loading: "正在加载列表…",
+    pick_setting: "请选择左侧的设置项",
+    list_loaded: "列表已从 Windows 注册表加载。\n\n\
+选择左侧的项目，右侧会显示分段说明以及可见性切换（显示 / 隐藏 / 自动）。",
+    vis_label: "在高级电源设置中显示：",
+    vis_on: "显示",
+    vis_off: "隐藏",
+    vis_auto: "自动",
+    lang_label: "语言：",
+    error_title: "错误",
+    registry_read_fail: "无法从注册表读取电源设置（错误码 {code}）。\n请以管理员身份运行本程序。",
+    registry_write_fail: "无法写入注册表（错误码 {code}）。\n需要管理员权限。",
+    richedit_fail: "无法加载 riched20.dll（Rich Edit）。",
+    elevate_fail: "修改设置可见性需要管理员权限。\n\
+请确认 UAC 提示，或以管理员身份运行本程序。",
+    elevate_caption: "电源设置资源管理器",
+    section_purpose: "用途",
+    section_behavior: "行为",
+    section_practice: "实用建议",
+    section_in_group: "本分组内容",
+    section_in_list: "列表摘要",
+    section_where: "在哪里设置“接通电源 / 使用电池”",
+    section_visibility: "可见性",
+    no_catalog_body: "这是什么设置\n\
+内置目录暂未收录此 GUID 的详细说明。\n\n\
+如何控制可见性\n\
+你仍然可以在上方切换“显示 / 隐藏 / 自动”。它只改变该项目是否出现在 Windows 高级电源设置中，不会修改交流/直流数值。\n\n\
+提示\n\
+点击标题右侧的“复制 GUID”，可到微软文档或芯片厂商文档中进一步查询。",
+    root_body: "这个程序做什么\n\
+左侧树列出的是直接从 Windows 注册表读取的电源分组和设置项。你可以把隐藏的调优项显示出来，也可以把用不到的项目收起来。\n\n\
+怎么用\n\
+展开左侧任意分组并点击设置项，右侧会显示说明；上方“显示 / 隐藏 / 自动”按钮可一键切换可见性。\n\n\
+三种模式\n\
+• 显示 — 始终在 Windows 中显示该设置。\n\
+• 隐藏 — 在高级电源设置中隐藏，但数值仍保留且继续生效。\n\
+• 自动 — 恢复 Windows 默认行为（删除 Attributes 值）。\n\n\
+什么时候生效\n\
+点击顶部“电源选项”，重新打开高级电源设置窗口，即可看到变化。",
+    group_fallback_hint: "Windows 系统电源设置分组。",
+    group_body_fmt: "关于此分组\n\
+{hint}\n\n\
+包含内容\n\
+该分组共有 {count} 个设置项。展开左侧并点击任意项目，可查看中文说明。\n\n\
+注意\n\
+“显示 / 隐藏 / 自动”仅作用于单个设置项，不能一键切换整个分组。批量修改请使用顶部预设。",
+    unknown_item_body: "关于该项目\n\
+此树节点不能直接配置。请展开它，或选择分组内的具体设置项。",
+    power_setting_fallback: "电源设置",
+    preset_label: "预设：",
+    preset_apply: "应用",
+    preset_save: "另存为…",
+    preset_load: "加载…",
+    preset_builtin_all_auto: "Windows 默认（全部自动）",
+    preset_builtin_catalog_on: "已收录项目（显示）",
+    preset_builtin_essential: "基础项目",
+    preset_builtin_enthusiast: "进阶调优",
+    preset_confirm: "将重新计算树中 {count} 个设置项的可见性。\n\
+批量修改前建议先创建系统还原点。\n\n\
+是否继续？",
+    preset_result: "完成。\n已更改：{changed}。\n未变化：{skipped}。\n写入失败：{errors}。",
+    preset_save_title: "保存预设",
+    preset_load_title: "加载预设",
+    preset_filter: "预设文件 (*.preset)",
+    preset_saved: "预设已保存。",
+    search_placeholder: "搜索设置项或 GUID…（Ctrl+F）",
+    search_clear: "✕",
+    filter_all: "全部",
+    filter_on: "仅显示",
+    filter_off: "仅隐藏",
+    filter_auto: "仅自动",
+    filter_catalog: "有中文说明",
+    expand_all: "展开",
+    collapse_all: "折叠",
+    refresh_btn: "刷新",
+    open_power_btn: "电源选项",
+    copy_guid_btn: "复制 GUID",
+    meta_group: "分组",
+    meta_guid: "GUID",
+    meta_attrs: "Attributes",
+    meta_attrs_default: "未设置（默认）",
+    meta_overview: "分组：{groups}  •  设置项：{settings}",
+    status_summary: "分组：{groups}  •  设置项：{settings}  •  显示：{on}  •  隐藏：{off}  •  自动：{auto}",
+    status_filtered: "显示 {shown} / {total}",
+    status_changed: "“{name}” → {mode}",
+    status_copied: "已复制 GUID：{guid}",
+    status_refreshed: "已从注册表刷新列表",
+    no_matches: "没有符合当前搜索或筛选条件的设置项。\n\n请尝试清空搜索框，或将筛选切换为“全部”。",
+};
 
 static UI_RU: UiText = UiText {
     window_title: "Power Settings Explorer",
@@ -371,7 +472,18 @@ pub fn is_section_header(lang: Lang, line: &str) -> bool {
         || t.starts_with("Where to set")
         || matches!(
             t,
-            "О программе"
+            "这个程序做什么"
+                | "怎么用"
+                | "三种模式"
+                | "什么时候生效"
+                | "关于此分组"
+                | "包含内容"
+                | "注意"
+                | "关于该项目"
+                | "这是什么设置"
+                | "如何控制可见性"
+                | "提示"
+                | "О программе"
                 | "Как пользоваться"
                 | "Что означают режимы"
                 | "После изменений"
@@ -393,4 +505,37 @@ pub fn is_section_header(lang: Lang, line: &str) -> bool {
                 | "What this setting is"
                 | "Tip"
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lang_codes_and_combo_roundtrip() {
+        for lang in [Lang::Zh, Lang::En, Lang::Ru] {
+            assert_eq!(Lang::from_code(lang.as_code()), Some(lang));
+            assert_eq!(Lang::from_combo_index(lang.combo_index() as isize), Some(lang));
+        }
+    }
+
+    #[test]
+    fn chinese_catalog_is_complete() {
+        assert!(!crate::power::catalog::ENTRIES.is_empty());
+        for e in crate::power::catalog::ENTRIES {
+            let title = e.title(Lang::Zh);
+            let body = e.body(Lang::Zh);
+            assert!(!title.trim().is_empty(), "empty zh title for {}", e.guid);
+            assert!(body.contains("用途"), "missing 用途 for {}", e.guid);
+            assert!(body.contains("实用建议"), "missing 实用建议 for {}", e.guid);
+            assert_ne!(body, e.body(Lang::En), "zh body fell back to English for {}", e.guid);
+        }
+    }
+
+    #[test]
+    fn chinese_section_headers_detected() {
+        assert!(is_section_header(Lang::Zh, "用途"));
+        assert!(is_section_header(Lang::Zh, "实用建议"));
+        assert!(!is_section_header(Lang::Zh, "Processor"));
+    }
 }
