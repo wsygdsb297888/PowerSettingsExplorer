@@ -6,7 +6,11 @@ Windows 10 / 11 电源设置可见性管理工具：显示或隐藏
 使用 Rust 编写，**不依赖任何 crates.io 第三方库**（仅 `std` 与 Win32 FFI）。  
 只修改设置项的**可见性**，不会修改交流/直流超时或其他数值。
 
-> 本仓库为二次开发的中文化分支（`feat/zh-cn`），在上游基础上补齐简体中文界面、中文目录说明，并修复中文 Windows 下的界面与输入问题。
+> **非官方简体中文版声明**
+>
+> 本仓库是基于 [WtekSupport/PowerSettingsExplorer](https://github.com/WtekSupport/PowerSettingsExplorer) 的第三方简体中文汉化分支（`feat/zh-cn`），**与原作者无关**，也不代表原作者立场。
+> 原项目版权归原作者及贡献者所有，本分支沿用原始 **MIT** 许可证并保留版权声明（见 [LICENSE](LICENSE)）。
+> 本分支仅补齐简体中文界面、中文目录说明，并修复中文 Windows 下的界面与输入问题；原版功能问题请前往原项目仓库反馈。
 
 ---
 
